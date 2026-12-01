@@ -1,0 +1,17 @@
+# The Smith Report: https://partners.smithapprovesme.com/
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://partners.smithapprovesme.com/sitemap.xml

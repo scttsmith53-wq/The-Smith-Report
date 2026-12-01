@@ -122,3 +122,8 @@ body[data-audience="client"] .public-only{display:block}
   .qr-panel{grid-template-columns:1fr;justify-items:center;gap:12px;padding:18px;text-align:center}
   .qr-panel img{width:192px;height:192px;max-width:100%}
 }
+
+/* Identity line for the weekly note. Kept out of the utility bar so it stays visible on phones. */
+.publisher-note{margin:12px 0 2px;max-width:860px;color:#d5dee7;font-size:14px;line-height:1.55}
+.publisher-note a,.footer-contact a,.footer-home a{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
+.footer-home,.eho-line{margin-top:6px}
