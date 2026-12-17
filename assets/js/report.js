@@ -43,10 +43,11 @@ function rateChart(){if(!$('rateChart'))return;const w=620,h=300,m={l:42,r:20,t:
 function paymentBars(){if(!$('paymentList'))return;const max=Math.max(...DATA.payments.map(x=>x[1]));$('paymentList').innerHTML=DATA.payments.map(p=>`<div class="payment-row"><span>${p[0]}</span><div class="payment-track"><div class="payment-fill" style="width:${p[1]/max*100}%"></div></div><span class="payment-value">$${p[1].toLocaleString()}</span></div>`).join('');}
 function nrow(n){let host='';try{host=new URL(n.link||n.url).hostname.replace(/^www\./,'')}catch(e){}const link=n.link||n.url||'#',title=n.headline||n.title||'',source=n.source||host,thumb=n.image?`<img class="news-thumb" src="${esc(n.image)}" alt="${esc(title)}" loading="lazy">`:(host?`<img class="news-logo" src="https://www.google.com/s2/favicons?sz=64&domain=${host}" alt="" loading="lazy">`:'');return `<a class="news-row" href="${esc(link)}" target="_blank" rel="noopener"><span class="news-source">${thumb}<span>${esc(source)}</span></span><span class="news-title">${esc(title)}</span><span class="news-arrow">›</span></a>`;}
 function renderFallbackNews(){if($('newsList'))$('newsList').innerHTML=DATA.news.map(n=>nrow(n)).join('');}
-function progCard(label,value,change,cls){const pos=change&&String(change).charAt(0)!=='-';const chip=change?`<span class="prog-chg ${pos?'up':'down'}">${pos?'▲':'▼'} ${esc(change)}</span>`:'';return `<div class="prog-card ${cls||''}"><div class="prog-l">${esc(label)}</div><div class="prog-v">${esc(value)}</div>${chip}</div>`;}
-function setPrograms(list){if($('programGrid'))$('programGrid').innerHTML=list.map(p=>progCard(p[0],p[1],p[2],p[4])).join('');}
-function setTicker(items){if(!$('tickerTrack')||!items.length)return;const nums=items.map(it=>`<span class="tick"><b>${esc(it[0])}</b><span>${esc(it[1])}</span>${it[2]?`<span class="${String(it[2]).charAt(0)==='-'?'down':'up'}">${esc(it[2])}</span>`:''}</span>`),out=[];QUOTES.forEach((q,i)=>{out.push(nums[i%nums.length]);out.push(`<span class="tick qtick">“${esc(q[0])}” <em>— ${esc(q[1])}</em></span>`)});const html=out.join('');$('tickerTrack').innerHTML=html+html;}
-function bootFallback(){setTicker([['30-YR FIXED','6.55%',''],['15-YR FIXED','5.93%',''],['10-YR UST','4.54%','-0.03'],['S&P 500','743.29','-0.99%'],['HOMEBUILDERS','97.33','-2.85%']]);setPrograms([['CONFORMING','6.56%','+0.03'],['FHA','6.39%','+0.11'],['VA','6.20%','+0.03'],['USDA','6.39%','+0.09'],['JUMBO','6.63%','+0.09'],['DPA','~6.875%','','flat','dpa']]);}
+function progCard(label,value,change,cls,note){const pos=change&&String(change).charAt(0)!=='-';const chip=change?`<span class="prog-chg ${pos?'up':'down'}">${pos?'▲':'▼'} ${esc(change)}</span>`:'';const asof=note?`<div class="prog-asof">${esc(note)}</div>`:'';return `<div class="prog-card ${cls||''}"><div class="prog-l">${esc(label)}</div><div class="prog-v">${esc(value)}</div>${chip}${asof}</div>`;}
+function setPrograms(list){if($('programGrid'))$('programGrid').innerHTML=list.map(p=>progCard(p[0],p[1],p[2],p[4],p[5])).join('');}
+function setTicker(items){if(!$('tickerTrack')||!items.length)return;const nums=items.map(it=>`<span class="tick"><b>${esc(it[0])}</b><span>${esc(it[1])}</span>${it[2]?`<span class="${String(it[2]).charAt(0)==='-'?'down':'up'}">${esc(it[2])}</span>`:''}${it[3]?`<span class="tick-note">${esc(it[3])}</span>`:''}</span>`),out=[];QUOTES.forEach((q,i)=>{out.push(nums[i%nums.length]);out.push(`<span class="tick qtick">“${esc(q[0])}” <em>— ${esc(q[1])}</em></span>`)});const html=out.join('');$('tickerTrack').innerHTML=html+html;}
+function bootFallback(){setTicker([['30-YR FIXED','6.55%',''],['15-YR FIXED','5.93%',''],['10-YR UST','4.54%','-0.03'],['S&P 500','743.29','-0.99%'],['HOMEBUILDERS','97.33','-2.85%']]);setPrograms([['CONFORMING','6.56%','+0.03'],['FHA','6.39%','+0.11'],['VA','6.20%','+0.03'],['USDA','6.39%','+0.09'],['JUMBO','6.63%','+0.09']]);}
+function housingTicks(rates){const fresh=globalThis.SmithFreshness;if(!fresh)return [];return (rates||[]).filter(rate=>fresh.isHousingStripMetric(rate)&&fresh.showStripRate(rate)).map(rate=>[String(rate.label).toUpperCase(),rate.value,'',fresh.periodLabel(rate)]);}
 let marketRequest = 0;
 let shownMarketArea = '';
 
@@ -194,8 +195,9 @@ async function loadFeed(area = 'statewide', propertyType = 'single_family') {
     const ratesByLabel = {};
     (data.rates || []).forEach((rate) => { ratesByLabel[rate.label] = rate; });
     const tickerItems = [];
-    if (ratesByLabel['30-yr fixed']) tickerItems.push(['30-YR FIXED', ratesByLabel['30-yr fixed'].value, '']);
-    if (ratesByLabel['15-yr fixed']) tickerItems.push(['15-YR FIXED', ratesByLabel['15-yr fixed'].value, '']);
+    if (ratesByLabel['30-yr fixed'] && (!globalThis.SmithFreshness || globalThis.SmithFreshness.showStripRate(ratesByLabel['30-yr fixed']))) tickerItems.push(['30-YR FIXED', ratesByLabel['30-yr fixed'].value, '']);
+    if (ratesByLabel['15-yr fixed'] && (!globalThis.SmithFreshness || globalThis.SmithFreshness.showStripRate(ratesByLabel['15-yr fixed']))) tickerItems.push(['15-YR FIXED', ratesByLabel['15-yr fixed'].value, '']);
+    housingTicks(data.rates).forEach((tick) => tickerItems.push(tick));
     (data.stocks || []).forEach((stock) => tickerItems.push([
       stock.symbol === 'TNX' ? '10-YR UST' : stock.symbol === 'SPY' ? 'S&P 500' : stock.symbol === 'ITB' ? 'HOMEBUILDERS' : stock.symbol,
       stock.value,
@@ -210,7 +212,8 @@ async function loadFeed(area = 'statewide', propertyType = 'single_family') {
         program.change,
         program.dir
       ]);
-      programs.push(['DPA', data.dpa?.stale ? '~6.875%' : (data.dpa?.value || '~6.875%'), data.dpa?.stale ? '' : (data.dpa?.change || ''), data.dpa?.dir || 'flat', 'dpa']);
+      const dpaCard = globalThis.SmithFreshness ? globalThis.SmithFreshness.showDpa(data.dpa) : null;
+      if (dpaCard) programs.push(['DPA', dpaCard.value, dpaCard.change, data.dpa?.dir || 'flat', 'dpa', dpaCard.asOfLabel]);
       setPrograms(programs);
     }
 
